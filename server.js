@@ -6,9 +6,10 @@ import { fetchElexon } from './lib/elexon.js';
 import { COUNTRIES, fetchCountry } from './lib/energyCharts.js';
 import { fetchEntsog } from './lib/entsog.js';
 import { fetchAgsi } from './lib/agsi.js';
+import { CUT_FEEDS, PULSE_FEEDS } from './lib/live.js';
 
 const NAMES = { GB: 'Great Britain', ...COUNTRIES };
-const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/map.json': ['map.json', 'application/json'] };
+const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/live': ['live.html', 'text/html'], '/live.js': ['live.js', 'text/javascript'], '/live.css': ['live.css', 'text/css'], '/style.css': ['style.css', 'text/css'], '/map.json': ['map.json', 'application/json'] };
 
 export function createServer({ store, queue, hasGasKey }) {
   const overview = () => Object.entries(NAMES).map(([code, name]) => {
@@ -17,7 +18,14 @@ export function createServer({ store, queue, hasGasKey }) {
     return { code, name, status: store.status(code), asOf: data?.asOf ?? null, error,
       generation: last?.generation ?? null, demand: last?.demand ?? null, netImport: last?.netImport ?? null };
   });
+  const live = () => {
+    const pulse = Object.fromEntries(Object.keys(PULSE_FEEDS).map((k) => [k, store.get(k).data]));
+    const cuts = Object.keys(CUT_FEEDS).map((operator) => ({ operator, ...store.get(`cuts:${operator}`) }));
+    return { ...pulse, operators: cuts.map(({ operator, data, error }) => ({ operator, error, asOf: data?.asOf ?? null })),
+      cuts: cuts.flatMap((c) => c.data?.items ?? []).sort((a, b) => b.customers - a.customers) };
+  };
   const api = (path) => {
+    if (path === '/api/live') return live();
     if (path === '/api/overview') return { countries: overview() };
     if (path === '/api/gas') {
       const flows = store.get('gasFlows'), storage = store.get('gasStorage');
@@ -47,11 +55,13 @@ export function createServer({ store, queue, hasGasKey }) {
   });
 }
 
-async function getJson(url, headers) {
+async function get(url, headers) {
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(60e3) });
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
-  return res.json();
+  return res;
 }
+const getJson = async (url, headers) => (await get(url, headers)).json();
+const getText = async (url) => (await get(url)).text();
 
 function poll(store, key, everyMs, load) {
   const run = async () => {
@@ -69,6 +79,11 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   poll(store, 'GB', 5 * 60e3, () => fetchElexon(getJson));
   poll(store, 'gasFlows', 3600e3, () => fetchEntsog(getJson));
   if (key) poll(store, 'gasStorage', 3600e3, () => fetchAgsi(getJson, key));
+  const clients = { getJson, getText };
+  for (const [name, load] of Object.entries(PULSE_FEEDS)) poll(store, name, 60e3, () => load(clients));
+  for (const [operator, load] of Object.entries(CUT_FEEDS)) {
+    poll(store, `cuts:${operator}`, 5 * 60e3, async () => ({ asOf: new Date().toISOString(), items: await load(clients) }));
+  }
   // Energy-Charts is rate limited: one country every 35 s.
   const europe = async () => {
     const code = queue.next();

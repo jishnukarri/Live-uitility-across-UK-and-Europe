@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Britain Live Grid</title>
+<link rel="stylesheet" href="/live.css">
+</head>
+<body>
+<header>
+  <h1><span class="dot"></span> Britain Live Grid</h1>
+  <span id="clock"></span>
+  <a href="/">Europe view</a>
+  <button id="full" type="button">Full screen</button>
+</header>
+<section id="stats" aria-live="polite"></section>
+<main>
+  <section class="panel" id="mapPanel">
+    <svg id="map" role="img" aria-label="Map of Britain showing power cuts and links to other countries"></svg>
+    <p class="key"><span><i class="k-cut"></i>Power cut</span><span><i class="k-plan"></i>Planned work</span><span><i class="k-in"></i>Importing</span><span><i class="k-out"></i>Exporting</span></p>
+    <div id="detail">Select a dot or a link on the map.</div>
+  </section>
+  <aside>
+    <section class="panel"><h2>Where the power is coming from</h2><div id="mix"></div></section>
+    <section class="panel"><h2>Grid frequency, last hour</h2><div id="freq"></div></section>
+    <section class="panel"><h2>Wholesale price, last 24 hours</h2><div id="price"></div></section>
+  </aside>
+  <section class="panel wide"><h2>Power cuts now</h2><div id="filters"></div><div class="scroll"><table id="cuts"></table></div><p class="note" id="coverage"></p></section>
+</main>
+<footer>Elexon BMRS, Carbon Intensity API (NESO), UK Power Networks, Northern Powergrid, SSEN and National Grid Electricity Distribution open data. Map: Natural Earth.</footer>
+<script type="module" src="/live.js"></script>
+</body>
+</html>
