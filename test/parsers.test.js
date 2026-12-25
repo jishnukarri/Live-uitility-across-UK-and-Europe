@@ -49,3 +49,10 @@ test('Gas: sums GWh per country by point type, skips blanks', () => {
   assert.deepEqual(g.FI, { production: 0, lng: 10, pipelineIn: 0, pipelineOut: 0, consumption: 0 });
   assert.deepEqual(g.AT, { production: 1, lng: 0, pipelineIn: 5, pipelineOut: 2, consumption: 3 });
 });
+
+test('Gas: a shared pipeline reported by several operators is counted once', () => {
+  const r = (operatorKey, value) => ({ operatorKey, pointType: 'Cross-Border Transmission IP between EU and Non-EU (import)', directionKey: 'entry', value });
+  const g = parseEntsog([r('DE-TSO-0009', 752e6), r('DE-TSO-0005', 751.93e6), r('DE-TSO-0009', 369e6), r('NL-TSO-0001', 752e6)]);
+  assert.equal(g.DE.pipelineIn, 1121);
+  assert.equal(g.NL.pipelineIn, 752);
+});
