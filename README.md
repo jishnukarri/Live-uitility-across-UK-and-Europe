@@ -1,7 +1,5 @@
 # Live-uitility-across-UK-and-Europe
 
-# Europe Energy Now
-
 Live UK and Europe electricity and gas dashboard. Node 22, no dependencies.
 
 ```bash
